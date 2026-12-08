@@ -24,22 +24,23 @@ jobs:
         run: npm ci
 
       
-      - name: Apply non-breaking security fixes
-        run: npm audit fix
-        continue-on-error: true
+      
+      - name: Add security overrides
+        run: |
+          npm pkg set "overrides.glob=14.0.6"
+          npm pkg set "overrides.minimatch=11.0.8"
 
-      - name: Show dependency tree
+      - name: Update package lock
+        run: npm install --package-lock-only
+
+      - name: Install updated dependencies
+        run: npm ci
+
+      - name: Verify dependency versions
         run: npm ls c8 test-exclude glob minimatch
 
-      - name: Explain glob dependency
-        run: npm explain glob
-
-      - name: Explain minimatch dependency
-        run: npm explain minimatch
-
-      - name: Check remaining vulnerabilities
+      - name: Check vulnerabilities
         run: npm audit
-        continue-on-error: true
 
       - name: Run tests
         run: npm test
@@ -47,15 +48,14 @@ jobs:
       - name: Build action
         run: npm run build
 
+      - name: Verify generated bundles
+        run: git diff --exit-code -- dist/
+
       - name: Create dependency update branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b security/npm-audit-fix
-          git add package-lock.json dist/
-          if git diff --cached --quiet; then
-            echo "No dependency or bundle changes to commit."
-          else
-            git commit -m "fix: update vulnerable npm dependencies"
-            git push origin security/npm-audit-fix
-          fi
+          git add package.json package-lock.json dist/
+          git commit -m "fix: update vulnerable npm dependencies"
+          git push origin security/npm-audit-fix
