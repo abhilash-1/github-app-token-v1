@@ -45,7 +45,7 @@ jobs:
       - uses: ./ # Uses the action in the root directory
         id: test
         with:
-          app-id: ${{ vars.TEST_APP_ID }}
+          client-id: ${{ vars.TEST_CLIENT_ID }}
           private-key: ${{ secrets.TEST_APP_PRIVATE_KEY }}
       - uses: octokit/request-action@v2.x
         id: get-repository
