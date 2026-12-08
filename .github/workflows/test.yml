@@ -1,12 +1,8 @@
+
 name: test
 
 on:
-#   push:
-#     branches:
-#       - main
-#       - beta
-#   pull_request:
-#   merge_group:
+  pull_request:
   workflow_dispatch:
 
 concurrency:
@@ -27,54 +23,76 @@ jobs:
         with:
           node-version-file: package.json
 
-      - run: npm ci
-      - run: npm test
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Check dependency vulnerabilities
+        run: npm audit --audit-level=high
+
+      - name: Build action
+        run: npm run build
+
+      - name: Verify generated bundles
+        run: git diff --exit-code -- dist/
 
   end-to-end:
     name: end-to-end
     runs-on: ubuntu-latest
-    # do not run from forks, as forks don’t have access to repository secrets
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.owner.login == github.event.pull_request.base.repo.owner.login
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
+
       - run: npm ci
       - run: npm run build
-      - uses: ./ # Uses the action in the root directory
+
+      - uses: ./
         id: test
         with:
           client-id: ${{ vars.TEST_APP_CLIENT_ID }}
           private-key: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+
       - uses: octokit/request-action@v2.x
         id: get-repository
         env:
           GITHUB_TOKEN: ${{ steps.test.outputs.token }}
         with:
           route: GET /installation/repositories
-      - run: echo '${{ steps.get-repository.outputs.data }}'
+
+      - name: Display accessible repositories
+        env:
+          REPOSITORIES: ${{ steps.get-repository.outputs.data }}
+        run: echo "$REPOSITORIES"
 
   end-to-end-proxy:
     name: end-to-end with unreachable proxy
     runs-on: ubuntu-latest
-    # do not run from forks, as forks don’t have access to repository secrets
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.owner.login == github.event.pull_request.base.repo.owner.login
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
+
       - run: npm ci
       - run: npm run build
-      - uses: ./ # Uses the action in the root directory
+
+      - uses: ./
         continue-on-error: true
         id: test
         env:
           NODE_USE_ENV_PROXY: "1"
           https_proxy: http://127.0.0.1:9
         with:
-          app-id: ${{ vars.TEST_APP_ID }}
+          client-id: ${{ vars.TEST_APP_CLIENT_ID }}
           private-key: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+
       - name: Assert action failed through unreachable proxy
         run: test "${{ steps.test.outcome }}" = "failure"
