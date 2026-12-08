@@ -1,10 +1,10 @@
 name: Update Permission Inputs
 
 on:
-  pull_request:
-    paths:
-      - 'package.json'
-      - 'package-lock.json'
+  # pull_request:
+  #   paths:
+  #     - 'package.json'
+  #     - 'package-lock.json'
   workflow_dispatch:
 
 concurrency:

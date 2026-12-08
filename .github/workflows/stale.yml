@@ -5,9 +5,9 @@ name: Stale
 
 on:
   workflow_dispatch:
-  schedule:
-    # 00:00 UTC on Mondays
-    - cron: '0 0 * * 1'
+  # schedule:
+  #   # 00:00 UTC on Mondays
+  #   - cron: '0 0 * * 1'
 
 permissions:
   issues: write

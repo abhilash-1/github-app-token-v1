@@ -2,11 +2,11 @@ name: release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "*.x"
-      - main
-      - beta
+  # push:
+  #   branches:
+  #     - "*.x"
+  #     - main
+  #     - beta
 
 permissions:
   contents: write
