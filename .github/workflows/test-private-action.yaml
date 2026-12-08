@@ -1,0 +1,42 @@
+
+name: Test Private GitHub App Action
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-private-action:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: ./
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: github-app-token
+          permission-contents: read
+
+      - name: Verify generated token
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          if [ -z "$APP_TOKEN" ]; then
+            echo "Token generation failed"
+            exit 1
+          fi
+
+          echo "Token generated successfully."
+
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer $APP_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}" \
+            -o /dev/null
+
+          echo "GitHub API authentication successful."
