@@ -26,7 +26,7 @@ jobs:
       - name: Apply non-breaking security fixes
         run: npm audit fix
 
-            - name: Show dependency tree
+      - name: Show dependency tree
         run: npm ls c8 test-exclude glob minimatch
 
       - name: Explain glob dependency
