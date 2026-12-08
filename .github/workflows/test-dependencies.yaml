@@ -60,4 +60,4 @@ jobs:
           git checkout -b security/npm-audit-fix
           git add package.json package-lock.json dist/
           git commit -m "fix: update vulnerable npm dependencies"
-          git push origin security/npm-audit-fix
+          git push --force-with-lease origin security/npm-audit-fix
